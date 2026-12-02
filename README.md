@@ -1,3 +1,22 @@
+# wkhtmltopdf-binary (tamiru fork): Ubuntu 18.04 to 26.04
+
+wkhtmltopdf with patched Qt for **Ubuntu 18.04 to 26.04** and Ubuntu-based distributions, amd64
+(arm64 from 20.04). Other platforms are not included; install wkhtmltopdf from
+https://wkhtmltopdf.org/downloads.html there.
+
+| Ubuntu | Build | wkhtmltopdf |
+|---|---|---|
+| 18.04, 19.x | `ubuntu_18.04` | 0.12.6 |
+| 20.04, 21.x | `ubuntu_20.04` | 0.12.6 |
+| 22.04, 24.04, 26.04 and newer | `ubuntu_22.04` | 0.12.6.1 |
+
+```ruby
+gem 'wkhtmltopdf-binary', git: 'https://github.com/tamiru/wkhtmltopdf_binary_gem.git', branch: 'master'
+```
+
+Check which build a machine gets: `WKHTMLTOPDF_PRINT_BINARY=1 bundle exec wkhtmltopdf`.
+Tests: `ruby test/test_build_selection.rb` (no Docker); `ruby test/test_with_docker.rb` (Docker).
+
 # Installation and usage
 
 Install in your Gemfile as usual

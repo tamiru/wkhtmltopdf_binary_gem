@@ -1,3 +1,14 @@
+# 0.12.6.11 (tamiru fork)
+
+- Ubuntu only: Ubuntu 18.04 to 26.04 and Ubuntu-based distributions (Mint, Pop!_OS, Zorin, KDE
+  neon, elementary), amd64, and arm64 from 20.04. Other platforms' binaries are removed (the gem
+  goes from 436 MB to 80 MB).
+- Ubuntu 22.04 to 26.04 and newer use the 22.04 build (wkhtmltopdf 0.12.6.1); 20.04/21.x the 20.04
+  build; 18.04/19.x the 18.04 build (0.12.6; 0.12.6.1 needs glibc 2.34 and OpenSSL 3).
+- Derivatives are recognised by UBUNTU_CODENAME instead of a list of IDs.
+- Unknown platforms get a clear message instead of a Ruby backtrace.
+- test/test_build_selection.rb checks the choice without Docker.
+
 # 0.12.6.10
 
 - Add support for Debian 13 (with Debian 12 binaries)

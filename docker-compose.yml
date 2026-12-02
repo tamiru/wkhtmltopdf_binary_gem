@@ -1,13 +1,6 @@
 version: '3'
 
 services:
-  ubuntu_16.04:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-ubuntu_16.04
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
   ubuntu_18.04:
     build:
       context: .
@@ -29,86 +22,16 @@ services:
     volumes:
       - .:/root/wkhtmltopdf_binary_gem
 
-  debian_9:
+  ubuntu_24.04:
     build:
       context: .
-      dockerfile: .docker/Dockerfile-debian_9
+      dockerfile: .docker/Dockerfile-ubuntu_24.04
     volumes:
       - .:/root/wkhtmltopdf_binary_gem
 
-  debian_10:
+  ubuntu_26.04:
     build:
       context: .
-      dockerfile: .docker/Dockerfile-debian_10
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  debian_11:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-debian_11
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  debian_12:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-debian_12
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  debian_13:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-debian_13
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  centos_6:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-centos_6
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  centos_7:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-centos_7
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  centos_8:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-centos_8
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  oraclelinux_8:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-oraclelinux_8
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  rockylinux_8:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-rockylinux_8
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  almalinux_8:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-almalinux_8
-    volumes:
-      - .:/root/wkhtmltopdf_binary_gem
-
-  archlinux:
-    build:
-      context: .
-      dockerfile: .docker/Dockerfile-archlinux
+      dockerfile: .docker/Dockerfile-ubuntu_26.04
     volumes:
       - .:/root/wkhtmltopdf_binary_gem

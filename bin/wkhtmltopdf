@@ -1,4 +1,5 @@
 #!/usr/bin/env ruby
+# frozen_string_literal: true
 
 ###
 # wkhtmltopdf_binary_gem Copyright 2013 The University of Iowa
@@ -6,98 +7,90 @@
 # Licensed under the Apache License, Version 2.0 (the "License"); you may not
 # use this file except in compliance with the License. You may obtain a copy
 # of the License at http://www.apache.org/licenses/LICENSE-2.0
+#
+# This fork ships wkhtmltopdf (with patched Qt) for Ubuntu 18.04 to 26.04 and Ubuntu-based
+# distributions only, and picks the build that runs on this machine:
+#
+#   Ubuntu 18.04, 19.x            -> ubuntu_18.04  wkhtmltopdf 0.12.6    (glibc 2.27, OpenSSL 1.1)
+#   Ubuntu 20.04, 21.x            -> ubuntu_20.04  wkhtmltopdf 0.12.6    (glibc 2.29, OpenSSL 1.1)
+#   Ubuntu 22.04 to 26.04, newer  -> ubuntu_22.04  wkhtmltopdf 0.12.6.1  (glibc 2.34, OpenSSL 3)
+#
+# WKHTMLTOPDF_HOST_SUFFIX forces a build (e.g. ubuntu_22.04_amd64). For tests,
+# WKHTMLTOPDF_OS_RELEASE reads another os-release file and WKHTMLTOPDF_PRINT_BINARY=1 prints the
+# chosen binary instead of running it.
 
 require 'rbconfig'
 require 'zlib'
 
 def architecture
   case RbConfig::CONFIG['host_cpu']
-  when *%w[arm64 aarch64 arch64]
-    'arm64'
-  when 'x86_64'
-    'amd64'
-  else
-    'i386'
+  when 'arm64', 'aarch64', 'arch64' then 'arm64'
+  when 'x86_64', 'amd64' then 'amd64'
+  else RbConfig::CONFIG['host_cpu']
   end
 end
 
-suffix = case RbConfig::CONFIG['host_os']
-         when /linux/
-           os = `. /etc/os-release 2> /dev/null && echo ${ID}_${VERSION_ID}`.strip
+def os_release
+  path = ENV.fetch('WKHTMLTOPDF_OS_RELEASE', '/etc/os-release')
+  return {} unless File.readable?(path)
 
-           os = 'ubuntu_16.04' if os.start_with?('ubuntu_16.') ||
-                                  os.start_with?('ubuntu_17.') ||
-                                  os.start_with?('linuxmint_18.')
+  File.readlines(path, chomp: true).each_with_object({}) do |line, fields|
+    key, value = line.split('=', 2)
+    fields[key] = value.to_s.delete('"') if value
+  end
+end
 
-           os = 'ubuntu_18.04' if os.start_with?('ubuntu_18.') ||
-                                  os.start_with?('ubuntu_19.') ||
-                                  os.start_with?('elementary') ||
-                                  os.start_with?('linuxmint_19.') ||
-                                  os.start_with?('pop') ||
-                                  os.start_with?('zorin')
+UBUNTU_CODENAMES = {
+  'bionic' => 18, 'cosmic' => 18, 'disco' => 19, 'eoan' => 19,
+  'focal' => 20, 'groovy' => 20, 'hirsute' => 21, 'impish' => 21,
+  'jammy' => 22, 'kinetic' => 22, 'lunar' => 23, 'mantic' => 23,
+  'noble' => 24, 'oracular' => 24, 'plucky' => 25, 'questing' => 25
+}.freeze
 
-           os = 'ubuntu_20.04' if os.start_with?('ubuntu_20.') ||
-                                  os.start_with?('linuxmint_20.')
+# The Ubuntu major version this machine is, or is based on (Mint, Pop!_OS, Zorin, KDE neon and
+# elementary carry UBUNTU_CODENAME); nil when it is not Ubuntu-based.
+def ubuntu_major(release)
+  if release['ID'] == 'ubuntu'
+    release['VERSION_ID'].to_s.split('.').first.to_i
+  elsif (codename = release['UBUNTU_CODENAME'])
+    UBUNTU_CODENAMES.fetch(codename, 99) # newer than this list: the newest build
+  end
+end
 
-	         os = 'ubuntu_21.10' if os.start_with?('ubuntu_21.') ||
-                                  os.start_with?('linuxmint_21.')
+def ubuntu_build(major)
+  return if major.nil? || major < 18
 
-           os = 'ubuntu_22.04' if os.start_with?('ubuntu_22.') ||
-                                  os.start_with?('ubuntu_24.') ||
-                                  os.start_with?('tuxedo_22.') ||
-                                  os.start_with?('neon_24.') ||
-                                  os.start_with?('neon_22.') ||
-                                  os.start_with?('linuxmint_22')
+  if major < 20 then 'ubuntu_18.04'
+  elsif major < 22 then 'ubuntu_20.04'
+  else 'ubuntu_22.04'
+  end
+end
 
-           os = 'centos_6' if (os.start_with?('amzn_') && os != 'amzn_2' && os != 'amzn_2023') ||
-                              (os.empty? && File.read('/etc/centos-release').start_with?('CentOS release 6'))
-
-           os = 'centos_7' if (os.start_with?('amzn_2') && !os.start_with?('amzn_20')) ||
-                              os.start_with?('rhel_7.')
-
-           os = 'centos_8' if os.start_with?('rocky_8') ||
-                              os.start_with?('rhel_8.') ||
-                              os.start_with?('ol_8.') ||
-                              os.start_with?('almalinux_8') ||
-                              os.start_with?('alinux_') ||
-                              os == 'amzn_2023'
-
-           os_based_on_debian_9 = os.start_with?('debian_9') ||
-                                  os.start_with?('deepin')
-           os = 'debian_9' if os_based_on_debian_9
-
-           os = 'debian_10' if !os_based_on_debian_9 && os.start_with?('debian_10')
-
-           os = 'debian_11' if !os_based_on_debian_9 && os.start_with?('debian_11')
-
-           os = 'debian_12' if !os_based_on_debian_9 && os.start_with?('debian_12')
-
-           os = 'debian_12' if !os_based_on_debian_9 && os.start_with?('debian_13')
-
-           os = 'archlinux' if os.start_with?('arch_') ||
-                               os.start_with?('manjaro_')
-
-           "#{os}_#{architecture}"
-         when /darwin/
-           'macos_cocoa'
-         else
-           'unknown'
-         end
-
-suffix = ENV['WKHTMLTOPDF_HOST_SUFFIX'] unless ENV['WKHTMLTOPDF_HOST_SUFFIX'].to_s.empty?
+release = os_release
+suffix = ENV['WKHTMLTOPDF_HOST_SUFFIX'].to_s
+if suffix.empty?
+  build = RbConfig::CONFIG['host_os'].include?('linux') && ubuntu_build(ubuntu_major(release))
+  suffix = "#{build}_#{architecture}" if build
+end
 
 binary = "#{__FILE__}_#{suffix}"
 
-if File.exist?("#{binary}.gz") && !File.exist?(binary)
-  File.open binary, 'wb', 0o755 do |file|
+if suffix.empty? || !File.exist?("#{binary}.gz")
+  abort "wkhtmltopdf-binary: no build for #{release.fetch('PRETTY_NAME', 'this system')} " \
+        "(#{architecture}). This gem has Ubuntu 18.04 to 26.04 and Ubuntu-based distributions " \
+        '(amd64; arm64 from 20.04). Elsewhere install wkhtmltopdf from ' \
+        'https://wkhtmltopdf.org/downloads.html and point your app at it.'
+end
+
+if ENV['WKHTMLTOPDF_PRINT_BINARY']
+  puts File.basename(binary)
+  exit
+end
+
+unless File.exist?(binary)
+  File.open(binary, 'wb', 0o755) do |file|
     Zlib::GzipReader.open("#{binary}.gz") { |gzip| file << gzip.read }
   end
 end
 
-unless File.exist? binary
-  raise 'Invalid platform, must be running on Ubuntu 16.04/18.04/20.04/22.04, ' \
-        'CentOS 6/7/8, Debian 9/10/11/12, Archlinux amd64, Debian 9/10/11/12 arm64, or Intel-based Cocoa macOS ' \
-        "(missing binary: #{binary})."
-end
-
-exec *$*.unshift(binary)
+exec binary, *ARGV
